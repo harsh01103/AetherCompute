@@ -1,0 +1,39 @@
+providers:
+  aws:
+    name: "Amazon Web Services (EC2)"
+    regions: ["us-east-1", "us-west-2", "eu-west-1"]
+    base_ondemand_usd: 3.85
+    base_spot_usd: 1.15
+    eviction_notice_sec: 120
+    api_endpoint: "https://ec2.us-east-1.amazonaws.com"
+
+  runpod:
+    name: "RunPod Cloud"
+    regions: ["us-central", "eu-ro", "ca-mtl"]
+    base_ondemand_usd: 2.20
+    base_spot_usd: 0.74
+    eviction_notice_sec: 30
+    api_endpoint: "https://api.runpod.io/graphql"
+
+  lambda_labs:
+    name: "Lambda Labs"
+    regions: ["us-tx-1", "us-ca-1"]
+    base_ondemand_usd: 2.49
+    base_spot_usd: 0.99
+    eviction_notice_sec: 60
+    api_endpoint: "https://cloud.lambdalabs.com/api/v1"
+
+  vast_ai:
+    name: "Vast.ai Marketplace"
+    regions: ["global-decentralized"]
+    base_ondemand_usd: 1.95
+    base_spot_usd: 0.58
+    eviction_notice_sec: 20
+    api_endpoint: "https://vast.ai/api/v0"
+
+engine:
+  poll_interval_sec: 2
+  eviction_risk_threshold: 0.75
+  max_tolerable_downtime_sec: 45
+  compression_level: 3
+  ipc_socket_port: 8555

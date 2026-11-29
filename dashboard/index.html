@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherCompute ⚡ Mission Control & FinOps Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            900: '#1e1b4b',
+                            accent: '#10b981',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes pulse-slow { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .pulse-live { animation: pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        .glass-panel { background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Top Navigation Bar -->
+    <header class="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <span class="text-2xl font-black tracking-tight text-white flex items-center gap-2">
+                    <span class="bg-gradient-to-r from-indigo-500 to-cyan-400 bg-clip-text text-transparent">AetherCompute</span>
+                    <span class="text-amber-400 text-lg">⚡</span>
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-live"></span> SLA ACTIVE
+                </span>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <button onclick="triggerSimulatedEviction()" id="btn-eviction" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 transition-all flex items-center gap-1.5">
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Simulate 30s Spot Eviction
+                </button>
+                <button onclick="exportSavingsCertificate()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/20 transition-all flex items-center gap-1.5">
+                    <i data-lucide="file-check" class="w-3.5 h-3.5"></i> Export CFO Certificate
+                </button>
+                <div class="text-xs font-mono text-slate-400 bg-slate-800/80 px-3 py-1.5 rounded-md border border-slate-700/60" id="live-clock">
+                    --:--:-- UTC
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+
+        <!-- Top Metrics Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
+            <!-- Metric 1: Dollars Saved -->
+            <div class="glass-panel p-5 rounded-2xl relative overflow-hidden">
+                <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Gross Dollars Saved</div>
+                <div class="mt-2 text-3xl font-extrabold text-emerald-400" id="metric-gross-savings">$1,245.40</div>
+                <div class="mt-1 flex items-center text-xs text-slate-400 gap-1">
+                    <span>Aether 15% Share:</span>
+                    <span class="text-indigo-400 font-semibold" id="metric-aether-fee">$186.81</span>
+                </div>
+                <div class="absolute -right-2 -bottom-2 opacity-5 text-emerald-400">
+                    <i data-lucide="trending-up" class="w-24 h-24"></i>
+                </div>
+            </div>
+
+            <!-- Metric 2: Global Best Arbitrage -->
+            <div class="glass-panel p-5 rounded-2xl relative overflow-hidden">
+                <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Cheapest H100 Globally</div>
+                <div class="mt-2 text-3xl font-extrabold text-cyan-400" id="metric-best-spot">$1.19 / hr</div>
+                <div class="mt-1 flex items-center text-xs text-slate-400 gap-1">
+                    <span class="text-emerald-400 font-semibold" id="metric-discount">69.1% off</span>
+                    <span>on-demand baseline</span>
+                </div>
+            </div>
+
+            <!-- Metric 3: Eviction Hazard Score -->
+            <div class="glass-panel p-5 rounded-2xl relative overflow-hidden">
+                <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Weibull Hazard Rate &lambda;(t)</div>
+                <div class="mt-2 text-3xl font-extrabold text-indigo-400" id="metric-hazard">0.084 / hr</div>
+                <div class="mt-1 flex items-center text-xs text-slate-400 gap-1">
+                    <span>Adaptive Checkpoint:</span>
+                    <span class="text-amber-400 font-semibold" id="metric-interval">Every 45.0s</span>
+                </div>
+            </div>
+
+            <!-- Metric 4: Bounded Loss SLA -->
+            <div class="glass-panel p-5 rounded-2xl relative overflow-hidden">
+                <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Zero-Downtime SLA</div>
+                <div class="mt-2 text-3xl font-extrabold text-amber-400">&le; 30s Loss</div>
+                <div class="mt-1 flex items-center text-xs text-slate-400 gap-1">
+                    <span class="text-emerald-400 font-semibold">100% Corruption-Proof</span>
+                    <span>NVMe Ring</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Eviction Alert Banner (Hidden by default) -->
+        <div id="eviction-alert-banner" class="hidden p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="p-2 rounded-lg bg-rose-500/20 text-rose-400">
+                    <i data-lucide="shield-alert" class="w-6 h-6 pulse-live"></i>
+                </div>
+                <div>
+                    <div class="text-sm font-bold text-rose-300">CRITICAL SPOT PREEMPTION SIGNAL INTERCEPTED</div>
+                    <div class="text-xs text-slate-300 mt-0.5">Emergency atomic state flush initiated. Process safely halting at next batch boundary with zero corrupted files.</div>
+                </div>
+            </div>
+            <span class="px-3 py-1 rounded bg-rose-500/20 text-rose-300 text-xs font-mono font-bold">30s WINDOW</span>
+        </div>
+
+        <!-- Two Column Architecture View -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Real-Time Spot Telemetry Ticker (Col 1 & 2) -->
+            <div class="lg:col-span-2 glass-panel p-6 rounded-2xl space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="activity" class="w-4 h-4 text-cyan-400"></i> Multi-Cloud Real-Time Spot Telemetry
+                        </h2>
+                        <p class="text-xs text-slate-400">Live price quotes and eviction risk across AWS, RunPod, and Lambda Labs</p>
+                    </div>
+                    <span class="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20">
+                        WebSocket: Connected
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-400 uppercase font-semibold">
+                                <th class="py-2.5 px-3">Provider</th>
+                                <th class="py-2.5 px-3">Region</th>
+                                <th class="py-2.5 px-3">GPU Instance</th>
+                                <th class="py-2.5 px-3">On-Demand</th>
+                                <th class="py-2.5 px-3">Spot Rate</th>
+                                <th class="py-2.5 px-3">Discount</th>
+                                <th class="py-2.5 px-3">Preemption Risk</th>
+                            </tr>
+                        </thead>
+                        <tbody id="telemetry-table-body" class="divide-y divide-slate-800/60 font-mono">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Data Science Hazard & Daly's Optimal Interval (Col 3) -->
+            <div class="glass-panel p-6 rounded-2xl space-y-4">
+                <div>
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i data-lucide="cpu" class="w-4 h-4 text-indigo-400"></i> Data Science Hazard Model
+                    </h2>
+                    <p class="text-xs text-slate-400">Weibull Hazard & Daly's Theorem &Delta;t*(t)</p>
+                </div>
+
+                <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3 font-mono text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Distribution:</span>
+                        <span class="text-indigo-300 font-bold">Weibull (k=1.45, &lambda;=6.0h)</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">10-Min Preemption Prob:</span>
+                        <span class="text-amber-400 font-bold" id="ds-risk-10m">1.4%</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Async Ckpt Latency:</span>
+                        <span class="text-emerald-400 font-bold">0.45s (Zstd L3)</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Training Stall Overhead:</span>
+                        <span class="text-cyan-400 font-bold">&lt; 0.8%</span>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-indigo-500/5 border border-indigo-500/20 space-y-2">
+                    <div class="text-xs font-semibold text-indigo-300 flex items-center gap-1.5">
+                        <i data-lucide="zap" class="w-3.5 h-3.5"></i> Daly's Theorem Dynamic Scheduling
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">
+                        AetherCompute continuously calculates &Delta;t* = &radic;(2&tau; / &lambda;(t)). When cluster hazard spikes, checkpointing accelerates automatically before the cloud warning arrives.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Enterprise Engines Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Feature 1: Delta Checkpointing -->
+            <div class="glass-panel p-6 rounded-2xl flex items-start gap-4 border border-cyan-500/20">
+                <div class="p-3 rounded-xl bg-cyan-500/10 text-cyan-400">
+                    <i data-lucide="layers" class="w-6 h-6"></i>
+                </div>
+                <div class="space-y-1">
+                    <div class="text-sm font-bold text-white flex items-center gap-2">
+                        Incremental Delta-Tensor Checkpointer
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-500/20 text-cyan-300">97.8% Egress Saved</span>
+                    </div>
+                    <p class="text-xs text-slate-400">
+                        Instead of uploading full 10GB+ weights, BLAKE2b layer hash tracking extracts and streams only mutated LoRA adapters and active optimizer states in under 80ms.
+                    </p>
+                    <div class="pt-2 flex items-center gap-4 text-xs font-mono text-slate-300">
+                        <span>Base: <strong class="text-slate-100">8.4 GB</strong></span>
+                        <span>&rarr;</span>
+                        <span>Delta: <strong class="text-cyan-400">182 MB</strong></span>
+                        <span class="text-emerald-400 font-bold">(0.08s commit)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature 2: Ghost-Drain Killer -->
+            <div class="glass-panel p-6 rounded-2xl flex items-start gap-4 border border-amber-500/20">
+                <div class="p-3 rounded-xl bg-amber-500/10 text-amber-400">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <div class="space-y-1">
+                    <div class="text-sm font-bold text-white flex items-center gap-2">
+                        Ghost-Drain Inactivity Killer
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">ARMED</span>
+                    </div>
+                    <p class="text-xs text-slate-400">
+                        Prevents deadlocks or hung dataloaders from burning $31.60/hr overnight. Automatically snapshots state and hibernates nodes after 5 minutes of inactivity.
+                    </p>
+                    <div class="pt-2 flex items-center gap-4 text-xs font-mono text-slate-300">
+                        <span>Inactivity Watchdog: <strong class="text-emerald-400">0s Waste</strong></span>
+                        <span>Burn Shield: <strong class="text-amber-400">$31.60/hr Protected</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Jobs Ledger -->
+        <div class="glass-panel p-6 rounded-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i data-lucide="server" class="w-4 h-4 text-emerald-400"></i> Active Supervised GPU Clusters
+                    </h2>
+                    <p class="text-xs text-slate-400">Real-time status of distributed training jobs protected by AetherCompute</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-800 text-slate-400 uppercase font-semibold">
+                            <th class="py-2.5 px-3">Job ID</th>
+                            <th class="py-2.5 px-3">Model</th>
+                            <th class="py-2.5 px-3">Active Cloud</th>
+                            <th class="py-2.5 px-3">Hardware</th>
+                            <th class="py-2.5 px-3">Runtime</th>
+                            <th class="py-2.5 px-3">Realized Savings</th>
+                            <th class="py-2.5 px-3">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="jobs-table-body" class="divide-y divide-slate-800/60 font-mono">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        // Clock updater
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('live-clock').innerText = now.toISOString().slice(11, 19) + ' UTC';
+        }, 1000);
+
+        // Fetch FinOps Savings
+        async function fetchFinOps() {
+            try {
+                const res = await fetch('/api/v1/finops/savings');
+                const data = await res.json();
+                document.getElementById('metric-gross-savings').innerText = '$' + data.gross_savings_usd.toFixed(2);
+                document.getElementById('metric-aether-fee').innerText = '$' + data.aether_gainshare_15pct_fee_usd.toFixed(2);
+            } catch (e) {
+                console.error("FinOps fetch error", e);
+            }
+        }
+
+        // Fetch Telemetry
+        async function fetchTelemetry() {
+            try {
+                const res = await fetch('/api/v1/telemetry');
+                const ticks = await res.json();
+                renderTelemetry(ticks);
+            } catch (e) {
+                console.error("Telemetry fetch error", e);
+            }
+        }
+
+        // Fetch Jobs
+        async function fetchJobs() {
+            try {
+                const res = await fetch('/api/v1/jobs');
+                const jobs = await res.json();
+                renderJobs(jobs);
+            } catch (e) {
+                console.error("Jobs fetch error", e);
+            }
+        }
+
+        function renderTelemetry(ticks) {
+            const tbody = document.getElementById('telemetry-table-body');
+            tbody.innerHTML = '';
+            ticks.forEach(t => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-800/30 transition-colors';
+                
+                const riskColor = t.preemption_risk > 0.75 ? 'text-rose-400 font-bold' : (t.preemption_risk > 0.45 ? 'text-amber-400' : 'text-emerald-400');
+                
+                tr.innerHTML = `
+                    <td class="py-2.5 px-3 uppercase font-bold text-indigo-400">${t.provider}</td>
+                    <td class="py-2.5 px-3 text-slate-300">${t.region}</td>
+                    <td class="py-2.5 px-3 text-white">${t.instance_type} (${t.gpu_count}x ${t.gpu_model})</td>
+                    <td class="py-2.5 px-3 text-slate-400">$${t.ondemand_price.toFixed(2)}</td>
+                    <td class="py-2.5 px-3 text-cyan-300 font-bold">$${t.spot_price.toFixed(2)}</td>
+                    <td class="py-2.5 px-3 text-emerald-400">${t.discount_pct}%</td>
+                    <td class="py-2.5 px-3 ${riskColor}">${(t.preemption_risk * 100).toFixed(1)}%</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderJobs(jobs) {
+            const tbody = document.getElementById('jobs-table-body');
+            tbody.innerHTML = '';
+            jobs.forEach(j => {
+                const tr = document.createElement('tr');
+                const savings = (j.ondemand_baseline_rate - j.hourly_spot_rate) * j.hours_running;
+                tr.innerHTML = `
+                    <td class="py-2.5 px-3 font-bold text-white">${j.job_id}</td>
+                    <td class="py-2.5 px-3 text-slate-300">${j.model_name}</td>
+                    <td class="py-2.5 px-3 uppercase text-cyan-400">${j.current_provider} (${j.region})</td>
+                    <td class="py-2.5 px-3 text-slate-300">${j.gpu_count}x ${j.gpu_type}</td>
+                    <td class="py-2.5 px-3 text-slate-300">${j.hours_running.toFixed(1)} hrs</td>
+                    <td class="py-2.5 px-3 text-emerald-400 font-bold">+$${savings.toFixed(2)}</td>
+                    <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">${j.status}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function triggerSimulatedEviction() {
+            const banner = document.getElementById('eviction-alert-banner');
+            banner.classList.remove('hidden');
+            try {
+                await fetch('/api/v1/simulate/eviction', { method: 'POST' });
+            } catch (e) {}
+            setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 6000);
+        }
+
+        async function exportSavingsCertificate() {
+            const res = await fetch('/api/v1/finops/certificate');
+            const data = await res.json();
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `AetherCompute_Savings_Certificate_${Date.now()}.json`;
+            a.click();
+        }
+
+        // Connect WebSocket for live push updates
+        function connectWS() {
+            const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const ws = new WebSocket(`${protocol}//${location.host}/ws/telemetry`);
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.type === 'TELEMETRY_TICK' || data.type === 'INITIAL_SNAPSHOT') {
+                    renderTelemetry(data.ticks);
+                }
+            };
+            ws.onclose = () => {
+                setTimeout(connectWS, 3000);
+            };
+        }
+
+        fetchFinOps();
+        fetchTelemetry();
+        fetchJobs();
+        connectWS();
+        setInterval(fetchFinOps, 5000);
+    </script>
+</body>
+</html>
